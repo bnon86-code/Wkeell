@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاكاة توزيع المسؤوليات | منصة الوكلاء الذكية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Cairo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0B2545; --navy-light:#13355e;
+    --teal:#0E7C7B; --teal-light:#149997;
+    --gold:#C9A227; --gold-light:#e0bc4a; --gold-dark:#8a6f16;
+    --purple:#6B4C9A; --slate:#55677D; --rust:#A15C38; --student:#7d7466;
+    --cream:#F7F4EC; --paper:#FFFFFF; --ink:#1c2430; --muted:#6b7280;
+    --danger:#a7333f; --line:#e4ddc9; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--cream);
+    background-image:radial-gradient(circle at 10% 8%, rgba(14,124,123,0.06), transparent 40%),
+                      radial-gradient(circle at 90% 85%, rgba(201,162,39,0.08), transparent 40%);
+    font-family:'Cairo', sans-serif; color:var(--ink);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    padding:24px 16px 60px;
+  }
+
+  /* ===== شريط علوي مشترك ===== */
+  .topband{width:100%; max-width:760px; text-align:center; margin-bottom:14px;}
+  .kicker{font-family:'Tajawal',sans-serif; font-weight:700; letter-spacing:.5px; color:var(--teal); font-size:13px; margin-bottom:6px;}
+  h1{font-family:'Tajawal',sans-serif; font-weight:900; font-size:clamp(26px,6vw,40px); color:var(--navy); margin:0 0 8px; line-height:1.15;}
+  .sub{color:var(--muted); font-size:14.5px; max-width:560px; margin:0 auto; line-height:1.7;}
+
+  /* مبدّل الأوضاع */
+  .mode-switch{
+    display:flex; gap:6px; background:var(--paper); border:1px solid var(--line);
+    border-radius:30px; padding:5px; margin:20px 0 26px; box-shadow:0 4px 14px -8px rgba(11,37,69,.25);
+  }
+  .mode-btn{
+    font-family:'Tajawal',sans-serif; font-weight:700; font-size:13.5px;
+    border:none; background:transparent; color:var(--muted);
+    padding:10px 22px; border-radius:24px; cursor:pointer; transition:.2s;
+  }
+  .mode-btn.active{background:var(--navy); color:#fff;}
+  .mode-btn:not(.active):hover{color:var(--navy);}
+
+  .stage{width:100%; max-width:760px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  /* ===== عناصر مشتركة ===== */
+  .card{
+    background:var(--paper); border-radius:var(--radius); border:1px solid var(--line);
+    box-shadow:0 1px 2px rgba(11,37,69,0.05), 0 12px 30px -10px rgba(11,37,69,0.18);
+    overflow:hidden; position:relative;
+  }
+  .step-tag{font-family:'Tajawal',sans-serif; font-weight:700; font-size:11px; color:#fff; padding:2px 10px; border-radius:20px;}
+  footer{margin-top:34px; font-size:12px; color:var(--muted); text-align:center;}
+
+  /* ============ وضع ١: البطاقات (تصنيف الحالات) ============ */
+  .trail{display:flex; gap:6px; justify-content:center; margin-bottom:22px; flex-wrap:wrap;}
+  .dot{
+    width:26px;height:26px;border-radius:50%; display:flex;align-items:center;justify-content:center;
+    font-family:'Tajawal',sans-serif;font-weight:700;font-size:11px;
+    background:var(--paper); border:2px solid var(--line); color:var(--muted); transition:.25s;
+  }
+  .dot.active{border-color:var(--navy);color:var(--navy);transform:scale(1.15);}
+  .dot.done-تعليمي{background:var(--navy); border-color:var(--navy); color:#fff;}
+  .dot.done-طلابي{background:var(--teal); border-color:var(--teal); color:#fff;}
+  .dot.done-مدرسي{background:var(--gold); border-color:var(--gold); color:#fff;}
+
+  .card-top{padding:26px 28px 20px; border-bottom:1px dashed var(--line);}
+  .case-no{font-family:'Tajawal',sans-serif; font-weight:900; color:var(--gold); font-size:13px; letter-spacing:1px; margin-bottom:10px;}
+  .situation{font-family:'Tajawal',sans-serif; font-size:19px; font-weight:700; color:var(--navy); line-height:1.65;}
+
+  .choices{padding:22px 28px 28px;}
+  .choices-label{font-size:13px; color:var(--muted); margin-bottom:14px; font-weight:600;}
+  .btn-row{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+  .choice-btn{
+    font-family:'Tajawal',sans-serif; font-weight:700; font-size:15px; padding:14px 8px;
+    border-radius:10px; border:2px solid var(--line); background:var(--cream); color:var(--ink);
+    cursor:pointer; transition:.18s;
+  }
+  .choice-btn:hover{transform:translateY(-2px); box-shadow:0 6px 14px -6px rgba(11,37,69,0.25);}
+  .choice-btn[data-dept="تعليمي"]:hover{border-color:var(--navy);}
+  .choice-btn[data-dept="طلابي"]:hover{border-color:var(--teal);}
+  .choice-btn[data-dept="مدرسي"]:hover{border-color:var(--gold);}
+
+  .reveal{display:none; padding:0 28px 28px; animation:fadeUp .35s ease;}
+  .reveal.show{display:block;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  .stamp-row{display:flex; align-items:center; gap:16px; margin-bottom:18px; padding:16px 18px; border-radius:10px;}
+  .stamp{
+    flex:none; width:64px;height:64px; border-radius:50%; border:3px solid currentColor;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Tajawal',sans-serif; font-weight:900; font-size:11px; text-align:center; line-height:1.3;
+    transform:rotate(-8deg); animation:stampIn .4s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes stampIn{from{transform:rotate(-8deg) scale(2);opacity:0;}to{transform:rotate(-8deg) scale(1);opacity:1;}}
+  .stamp-row.dept-تعليمي{background:rgba(11,37,69,0.06);}
+  .stamp-row.dept-طلابي{background:rgba(14,124,123,0.07);}
+  .stamp-row.dept-مدرسي{background:rgba(201,162,39,0.1);}
+  .stamp.dept-تعليمي{color:var(--navy);} .stamp.dept-طلابي{color:var(--teal);} .stamp.dept-مدرسي{color:var(--gold-light);}
+  .stamp-text .dept-name{font-family:'Tajawal',sans-serif; font-weight:900; font-size:20px;}
+  .stamp-text .dept-name.dept-تعليمي{color:var(--navy);}
+  .stamp-text .dept-name.dept-طلابي{color:var(--teal);}
+  .stamp-text .dept-name.dept-مدرسي{color:#a8871c;}
+  .verdict-note{font-size:13px; color:var(--muted); margin-top:2px;}
+
+  .feedback-banner{font-family:'Tajawal',sans-serif; font-weight:700; font-size:14px; padding:10px 14px; border-radius:8px; margin-bottom:16px; display:inline-block;}
+  .feedback-banner.correct{background:#e6f3ec; color:#1c6b45;}
+  .feedback-banner.wrong{background:#fbeaea; color:var(--danger);}
+
+  .block{margin-bottom:14px;}
+  .block-label{font-family:'Tajawal',sans-serif; font-weight:700; font-size:13px; color:var(--navy); margin-bottom:5px; display:flex; align-items:center; gap:6px;}
+  .block-label::before{content:''; width:4px; height:4px; border-radius:50%; background:var(--gold);}
+  .block p{margin:0; font-size:14.5px; line-height:1.85; color:var(--ink);}
+  .block.lesson{background:var(--cream); border-right:3px solid var(--gold); padding:12px 14px; border-radius:0 8px 8px 0;}
+
+  .nav-row{display:flex; justify-content:space-between; align-items:center; margin-top:20px; padding-top:16px; border-top:1px dashed var(--line);}
+  .next-btn{
+    font-family:'Tajawal',sans-serif; font-weight:700; font-size:14.5px; background:var(--navy); color:#fff;
+    border:none; padding:11px 26px; border-radius:8px; cursor:pointer; transition:.18s;
+  }
+  .next-btn:hover{background:var(--navy-light);}
+  .counter{font-size:13px; color:var(--muted); font-weight:600;}
+
+  .summary{display:none;}
+  .summary.show{display:block;}
+  .score-hero{text-align:center; padding:40px 28px 30px;}
+  .score-hero .big{font-family:'Tajawal',sans-serif; font-weight:900; font-size:56px; color:var(--navy);}
+  .score-hero .big span{color:var(--teal);}
+  .score-hero .msg{font-size:15px; color:var(--muted); margin-top:8px;}
+  .key-table{width:100%; border-collapse:collapse; margin:0 0 4px; font-size:14px;}
+  .key-table th,.key-table td{padding:12px 14px; text-align:right; border-bottom:1px solid var(--line);}
+  .key-table th{font-family:'Tajawal',sans-serif; background:var(--cream); color:var(--navy); font-weight:700; font-size:13px;}
+  .tag{display:inline-block; font-family:'Tajawal',sans-serif; font-weight:700; font-size:12px; padding:3px 10px; border-radius:20px; color:#fff;}
+  .tag.تعليمي{background:var(--navy);} .tag.طلابي{background:var(--teal);} .tag.مدرسي{background:var(--gold-light); color:#4a3a00;}
+  .restart-btn{
+    display:block; margin:22px auto 0; font-family:'Tajawal',sans-serif; font-weight:700; background:transparent;
+    color:var(--navy); border:2px solid var(--navy); padding:10px 24px; border-radius:8px; cursor:pointer; font-size:14px;
+  }
+  .restart-btn:hover{background:var(--navy); color:#fff;}
+
+  /* ============ وضع ٢: المسار الكامل ============ */
+  .selector{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:22px;}
+  .case-chip{
+    font-family:'Tajawal',sans-serif; font-weight:700; font-size:13px; background:var(--paper);
+    border:2px solid var(--line); color:var(--muted); padding:9px 16px; border-radius:24px; cursor:pointer; transition:.18s;
+  }
+  .case-chip:hover{border-color:var(--navy); color:var(--navy);}
+  .case-chip.active{background:var(--navy); border-color:var(--navy); color:#fff;}
+
+  .card-head{padding:26px 28px 18px; border-bottom:1px dashed var(--line);}
+  .trigger-label{font-family:'Tajawal',sans-serif; font-weight:900; color:var(--gold-dark); font-size:12px; letter-spacing:.5px; margin-bottom:10px;}
+  .trigger-text{font-family:'Tajawal',sans-serif; font-weight:700; font-size:18px; color:var(--navy); line-height:1.7;}
+  .roles-involved{margin-top:14px; display:flex; flex-wrap:wrap; gap:6px;}
+
+  .timeline{padding:24px 28px 10px;}
+  .step{display:flex; gap:16px; position:relative; padding-bottom:26px; opacity:0; transform:translateY(10px); animation:stepIn .4s ease forwards;}
+  @keyframes stepIn{to{opacity:1; transform:translateY(0);}}
+  .step::before{content:''; position:absolute; right:15px; top:34px; bottom:0; width:2px; background:var(--line);}
+  .step:last-child::before{display:none;}
+  .step-marker{
+    flex:none; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:'Tajawal',sans-serif; font-weight:900; font-size:13px; color:#fff; z-index:1;
+  }
+  .step-body{flex:1; padding-top:2px;}
+  .step-actor-row{display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;}
+  .step-actor{font-family:'Tajawal',sans-serif; font-weight:900; font-size:15px;}
+  .step-action{font-size:14.5px; line-height:1.85; color:var(--ink); margin:0;}
+
+  .role-تعليمي{background:var(--navy);} .role-تعليمي-marker{background:var(--navy);}
+  .role-طلابي{background:var(--teal);} .role-طلابي-marker{background:var(--teal);}
+  .role-مدرسي{background:var(--gold-dark);} .role-مدرسي-marker{background:var(--gold-dark);}
+  .role-موجه{background:var(--purple);} .role-موجه-marker{background:var(--purple);}
+  .role-ولي{background:var(--slate);} .role-ولي-marker{background:var(--slate);}
+  .role-معلم{background:var(--rust);} .role-معلم-marker{background:var(--rust);}
+  .role-طالب{background:var(--student);} .role-طالب-marker{background:var(--student);}
+
+  .btn-row2{padding:6px 28px 26px; display:flex; justify-content:space-between; align-items:center;}
+  .next-step-btn{
+    font-family:'Tajawal',sans-serif; font-weight:700; font-size:14.5px; background:var(--navy); color:#fff;
+    border:none; padding:11px 24px; border-radius:8px; cursor:pointer;
+  }
+  .next-step-btn:hover{background:var(--navy-light);}
+  .next-step-btn:disabled{background:var(--line); color:var(--muted); cursor:default;}
+  .step-counter{font-size:13px; color:var(--muted); font-weight:600;}
+
+  .resolution{display:none; margin:0 28px 26px; padding:18px 20px; border-radius:10px;
+    background:linear-gradient(135deg, rgba(11,37,69,.05), rgba(14,124,123,.06)); border-right:4px solid var(--gold);}
+  .resolution.show{display:block; animation:stepIn .4s ease;}
+  .resolution-label{font-family:'Tajawal',sans-serif; font-weight:900; color:var(--navy); font-size:14px; margin-bottom:6px;}
+  .resolution p{margin:0; font-size:14.5px; line-height:1.85; color:var(--ink);}
+
+  @media(max-width:480px){
+    .btn-row{grid-template-columns:1fr;}
+    .card-top,.choices,.reveal,.card-head,.timeline,.btn-row2,.resolution{padding-left:16px; padding-right:16px;}
+    .resolution{margin-left:16px; margin-right:16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topband">
+  <div class="kicker">تدريب الوكيلات الجدد</div>
+  <h1>محاكاة توزيع المسؤوليات</h1>
+  <p class="sub">من التمييز السريع بين الأدوار، إلى تتبع مسار الحالة كاملاً من أول بلاغ حتى الحل.</p>
+</div>
+
+<div class="mode-switch">
+  <button class="mode-btn active" data-mode="cards">بطاقات التصنيف</button>
+  <button class="mode-btn" data-mode="timeline">المسار الكامل</button>
+</div>
+
+<div class="stage">
+
+  <!-- ============ وضع ١: بطاقات التصنيف ============ -->
+  <div class="view active" id="view-cards">
+    <div class="trail" id="trail"></div>
+
+    <div class="card" id="quizCard">
+      <div class="card-top">
+        <div class="case-no" id="caseNo">الحالة ١ / ٩</div>
+        <div class="situation" id="situationText"></div>
+      </div>
+
+      <div class="choices" id="choicesArea">
+        <div class="choices-label">من المسؤول؟</div>
+        <div class="btn-row">
+          <button class="choice-btn" data-dept="تعليمي">الوكيل التعليمي</button>
+          <button class="choice-btn" data-dept="طلابي">الوكيل الطلابي</button>
+          <button class="choice-btn" data-dept="مدرسي">الوكيل المدرسي</button>
+        </div>
+      </div>
+
+      <div class="reveal" id="revealArea">
+        <div class="feedback-banner" id="feedbackBanner"></div>
+        <div class="stamp-row" id="stampRow">
+          <div class="stamp" id="stampCircle"></div>
+          <div class="stamp-text">
+            <div class="dept-name" id="deptName"></div>
+            <div class="verdict-note" id="verdictNote"></div>
+          </div>
+        </div>
+        <div class="block"><div class="block-label">الفخ</div><p id="trapText"></p></div>
+        <div class="block"><div class="block-label">التفسير</div><p id="explainText"></p></div>
+        <div class="block lesson"><div class="block-label">الدرس</div><p id="lessonText"></p></div>
+        <div class="nav-row">
+          <span class="counter" id="counterText"></span>
+          <button class="next-btn" id="nextBtn">التالي ←</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card summary" id="summaryCard">
+      <div class="score-hero">
+        <div class="big"><span id="scoreVal">0</span>/9</div>
+        <div class="msg" id="scoreMsg"></div>
+      </div>
+      <table class="key-table">
+        <thead><tr><th>الموقف</th><th>المسؤول</th></tr></thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+      <button class="restart-btn" id="restartBtn">إعادة المحاكاة</button>
+    </div>
+  </div>
+
+  <!-- ============ وضع ٢: المسار الكامل ============ -->
+  <div class="view" id="view-timeline">
+    <div class="selector" id="selector"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="trigger-label">نقطة البداية</div>
+        <div class="trigger-text" id="triggerText"></div>
+        <div class="roles-involved" id="rolesInvolved"></div>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div class="resolution" id="resolution">
+        <div class="resolution-label">خلاصة المسار</div>
+        <p id="resolutionText"></p>
+      </div>
+      <div class="btn-row2">
+        <span class="step-counter" id="stepCounter"></span>
+        <button class="next-step-btn" id="nextStepBtn">الخطوة التالية ←</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>منصة الوكلاء الذكية — تدريب على تصنيف الأدوار وتتبّع مسار الحالات المدرسية</footer>
+
+<script>
+/* ============ مبدّل الأوضاع ============ */
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const mode = btn.getAttribute('data-mode');
+    document.getElementById('view-cards').classList.toggle('active', mode === 'cards');
+    document.getElementById('view-timeline').classList.toggle('active', mode === 'timeline');
+  });
+});
+
+function toArabicNum(n){
+  const map = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  return String(n).split('').map(d => map[d] ?? d).join('');
+}
+
+/* ============ وضع ١: بطاقات التصنيف ============ */
+const cases = [
+  { title:"طالب نائم في الحصة باستمرار", correct:"تعليمي",
+    trap:"يبدو الموقف سلوكياً بحتاً لأنه \"مخالفة\" تستدعي عقوبة فورية.",
+    explain:"يبدأ الملف عند الوكيل التعليمي، لأن الخطوة الأولى الصحيحة هي التحقق من السبب: تعب، سهر، فقدان حافز دراسي، أو صعوبة في المادة. إذا تكرر بعد المتابعة الأكاديمية ولم يوجد سبب مقنع، عندها ينتقل الملف إلى الطلابي كمخالفة انضباطية.",
+    lesson:"لا تصنّفي حسب شكل المشكلة، صنّفي حسب السبب الجذري أولاً." },
+  { title:"ولي أمر يشتكي أن المعلم \"يظلم\" ابنه بالدرجات", correct:"تعليمي",
+    trap:"الشكوى دخلت عن طريق استقبال أولياء الأمور، فيبدو أنها طلابية تلقائياً.",
+    explain:"جوهر الشكوى متعلق بمعايير التصحيح والتقويم والدرجات، وهذا اختصاص الوكيل التعليمي، بغض النظر عن الجهة التي استقبلت الشكوى أول مرة.",
+    lesson:"من استلم الشكوى غير من يملك حلها." },
+  { title:"طالب يكسر كرسيه عمداً أثناء الحصة", correct:"طلابي",
+    trap:"الكرسي ممتلكات مدرسية، فتبدو القضية مدرسية بحتة.",
+    explain:"المسؤول عن التعامل مع الطالب نفسه هو الوكيل الطلابي، لأن الفعل متعمد ويستدعي تطبيق اللائحة السلوكية. الوكيل المدرسي يتدخل بالتوازي فقط للتعويض أو إصلاح الأثاث.",
+    lesson:"فرّقي بين المسؤول عن الطالب والمسؤول عن الأثر المادي." },
+  { title:"انقطاع مكيفات الفصل في يوم اختبار", correct:"مدرسي",
+    trap:"فيه طلاب متأثرين مباشرة، فيبدو أنها قضية طلابية.",
+    explain:"القضية صيانة وتجهيزات ومنشآت، وهذا اختصاص الوكيل المدرسي. الوكيل الطلابي يتدخل فقط لو نتج عن الحر تذمر أو شغب، لكن حل المشكلة نفسها يبقى مدرسياً.",
+    lesson:"الأثر على الطلاب لا يحوّل القضية تلقائياً لطلابي إذا كان السبب تشغيلياً بحتاً." },
+  { title:"طالبة تطلب تأجيل اختبار لظرف عائلي", correct:"تعليمي",
+    trap:"الظرف اجتماعي/عائلي، فيبدو الطلب طلابياً.",
+    explain:"تأجيل الاختبارات وجدولتها ولوائح التقويم من صلاحيات الوكيل التعليمي، حتى لو كان سبب الطلب اجتماعياً.",
+    lesson:"سبب الطلب لا يحدد الجهة، نوع الإجراء المطلوب هو الفيصل." },
+  { title:"شكوى معلمة أن طالبة تستفزها باستمرار داخل الحصة", correct:"طلابي",
+    trap:"الحادثة وقعت داخل الحصة والمعلمة نفسها اشتكت، فيبدو الملف تعليمياً.",
+    explain:"جوهر القضية سلوك الطالبة تجاه المعلمة من ناحية الاحترام والانضباط الصفي، وليست قضية تحصيل أو منهج. مكان وقوع الحادثة لا يحدد الجهة المسؤولة.",
+    lesson:"لا تصنّفي حسب مكان الحادثة، صنّفي حسب طبيعة الفعل." },
+  { title:"تأخر وصول الكتب المدرسية في بداية الفصل", correct:"مدرسي",
+    trap:"الكتب محتواها منهج دراسي، فيبدو الموضوع تعليمياً.",
+    explain:"القضية توريد ومستودع وتوزيع لوجستي، وهذا اختصاص الوكيل المدرسي. الوكيل التعليمي يتدخل فقط إذا تأثر سير المنهج والخطط الدراسية ليضع بديلاً مؤقتاً.",
+    lesson:"محتوى الشيء لا يحدد الجهة، بل العملية المرتبطة به." },
+  { title:"طالب يمزق دفتر زميله من الغيظ", correct:"طلابي",
+    trap:"الدفتر أداة دراسية، فيظن البعض أنها قضية تعليمية.",
+    explain:"التصنيف يعتمد على طبيعة الفعل، وهو اعتداء وسلوك عدواني تجاه زميل، وليس على الأداة المتضررة. هذا اختصاص الوكيل الطلابي بشكل مباشر.",
+    lesson:"ميّزي بين الأداة المتأثرة وطبيعة الفعل نفسه." },
+  { title:"طالب متفوق بدأ يتغيب عمداً عشان \"يذاكر بيته لوحده\"", correct:"طلابي",
+    trap:"التفوق الدراسي يجذب التفكير مباشرة نحو الوكيل التعليمي.",
+    explain:"الملف يبدأ عند الوكيل الطلابي لأن الغياب مخالفة انضباطية بحد ذاتها بغض النظر عن الدافع، مع تنسيق فوري مع الوكيل التعليمي لفهم الدافع الأكاديمي، ومع الإرشاد الطلابي لفهم الجانب النفسي.",
+    lesson:"أصعب الحالات هي التي فيها دافع تعليمي وراء سلوك طلابي — الإجراء الرسمي يبدأ طلابياً، والتشخيص يوازيه تعليمياً." }
+];
+
+const deptFull = { "تعليمي":"الوكيل التعليمي", "طلابي":"الوكيل الطلابي", "مدرسي":"الوكيل المدرسي" };
+
+let current = 0;
+let answers = [];
+
+const trail = document.getElementById('trail');
+cases.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'dot';
+  d.textContent = i + 1;
+  trail.appendChild(d);
+});
+
+function renderTrail(){
+  const dots = trail.querySelectorAll('.dot');
+  dots.forEach((d, i) => {
+    d.className = 'dot';
+    if (answers[i]) d.classList.add('done-' + cases[i].correct);
+    if (i === current) d.classList.add('active');
+  });
+}
+
+function loadCase(i){
+  const c = cases[i];
+  document.getElementById('caseNo').textContent = `الحالة ${toArabicNum(i+1)} / ٩`;
+  document.getElementById('situationText').textContent = c.title;
+  document.getElementById('choicesArea').style.display = 'block';
+  document.getElementById('revealArea').classList.remove('show');
+  renderTrail();
+}
+
+document.querySelectorAll('.choice-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const chosen = btn.getAttribute('data-dept');
+    const c = cases[current];
+    const correct = chosen === c.correct;
+    answers[current] = chosen;
+
+    document.getElementById('choicesArea').style.display = 'none';
+
+    const banner = document.getElementById('feedbackBanner');
+    banner.textContent = correct ? '✓ إجابة صحيحة' : `✗ اخترتِ "${deptFull[chosen]}" — والصحيح غير ذلك`;
+    banner.className = 'feedback-banner ' + (correct ? 'correct' : 'wrong');
+
+    const stampRow = document.getElementById('stampRow');
+    stampRow.className = 'stamp-row dept-' + c.correct;
+    const stampCircle = document.getElementById('stampCircle');
+    stampCircle.className = 'stamp dept-' + c.correct;
+    stampCircle.textContent = c.correct;
+
+    const deptName = document.getElementById('deptName');
+    deptName.textContent = deptFull[c.correct];
+    deptName.className = 'dept-name dept-' + c.correct;
+    document.getElementById('verdictNote').textContent = 'المسؤول الصحيح عن هذا الملف';
+
+    document.getElementById('trapText').textContent = c.trap;
+    document.getElementById('explainText').textContent = c.explain;
+    document.getElementById('lessonText').textContent = c.lesson;
+
+    document.getElementById('counterText').textContent = `${toArabicNum(current+1)} من ٩`;
+    document.getElementById('nextBtn').textContent = current === cases.length - 1 ? 'عرض النتيجة ←' : 'التالي ←';
+
+    document.getElementById('revealArea').classList.add('show');
+    renderTrail();
+  });
+});
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  current++;
+  if (current < cases.length) {
+    loadCase(current);
+  } else {
+    showSummary();
+  }
+});
+
+function showSummary(){
+  document.getElementById('quizCard').style.display = 'none';
+  trail.style.display = 'none';
+  const summary = document.getElementById('summaryCard');
+  summary.classList.add('show');
+
+  const score = answers.filter((a, i) => a === cases[i].correct).length;
+  document.getElementById('scoreVal').textContent = toArabicNum(score);
+
+  let msg;
+  if (score === 9) msg = 'ممتاز! فهمك للفرق بين الأدوار الثلاثة واضح وسليم.';
+  else if (score >= 6) msg = 'جيد جداً — راجعي الحالات التي أخطأتِ فيها لتثبيت القاعدة.';
+  else msg = 'ابدئي بمراجعة "الدرس" في كل حالة — الفكرة تتضح مع التكرار.';
+  document.getElementById('scoreMsg').textContent = msg;
+
+  const body = document.getElementById('summaryBody');
+  body.innerHTML = '';
+  cases.forEach((c, i) => {
+    const tr = document.createElement('tr');
+    const icon = answers[i] === c.correct ? '✓' : '✗';
+    tr.innerHTML = `<td>${icon} ${c.title}</td><td><span class="tag ${c.correct}">${deptFull[c.correct]}</span></td>`;
+    body.appendChild(tr);
+  });
+}
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+  current = 0;
+  answers = [];
+  document.getElementById('summaryCard').classList.remove('show');
+  document.getElementById('quizCard').style.display = 'block';
+  trail.style.display = 'flex';
+  loadCase(0);
+});
+
+loadCase(0);
+
+/* ============ وضع ٢: المسار الكامل ============ */
+const roleClass = { "تعليمي":"تعليمي","طلابي":"طلابي","مدرسي":"مدرسي","موجه طلابي":"موجه","ولي الأمر":"ولي","معلم":"معلم","الطالب":"طالب" };
+const roleShort = { "تعليمي":"تع","طلابي":"طل","مدرسي":"مد","موجه طلابي":"مو","ولي الأمر":"ول","معلم":"مع","الطالب":"طا" };
+
+const flowCases = [
+  { id:"threat", label:"تهديد إلكتروني بعد خلاف مشروع",
+    trigger:"ولي أمر يتصل مذعوراً: زميل ابنه هدّده عبر سناب شات بعد خلاف على تقييم مشروع جماعي في مادة العلوم.",
+    roles:["ولي الأمر","طلابي","معلم","تعليمي","موجه طلابي"],
+    steps:[
+      {actor:"ولي الأمر", role:"ولي الأمر", action:"يتصل بالمدرسة فوراً ويقدّم بلاغاً عاجلاً عن تهديد إلكتروني لابنه، ويطلب حماية عاجلة."},
+      {actor:"الوكيل الطلابي", role:"طلابي", action:"يستقبل البلاغ بصفته المسؤول الأول عن الحماية والانضباط، يوثّقه، ويستدعي الطالبين بشكل منفصل دون مواجهة مباشرة."},
+      {actor:"المعلم", role:"معلم", action:"معلم مادة العلوم يوضّح خلفية الخلاف: تفاوت في توزيع درجة المشروع الجماعي أثار حساسية بين الطالبين."},
+      {actor:"الوكيل التعليمي", role:"تعليمي", action:"يراجع آلية تقييم المشروع مع المعلم للتأكد من عدالة التوزيع، ويصحّح أي خلل لمنع تكرار نفس سبب الاحتكاك."},
+      {actor:"الموجه الطلابي", role:"موجه طلابي", action:"يجري جلسة إرشادية فردية مع كل طالب حول إدارة الانفعال والتعامل مع الخلافات دون تهديد."},
+      {actor:"الوكيل الطلابي", role:"طلابي", action:"يطبّق اللائحة السلوكية على الطالب المهدِّد حسب درجة المخالفة، ويوثّق الواقعة رسمياً."},
+      {actor:"ولي الأمر", role:"ولي الأمر", action:"يُبلَّغ بنتيجة التحقيق والإجراء المتخذ، ويوقّع على التعهد إذا لزم الأمر."}
+    ],
+    resolution:"القضية بدأت ببلاغ ولي أمر ومرّت بثلاث جهات مختلفة: الطلابي كمسؤول أساسي عن الحماية والانضباط، التعليمي لتصحيح السبب الجذري الأكاديمي، والموجه لمعالجة الجانب النفسي — قبل أن تُغلق رسمياً." },
+  { id:"bullying", label:"تراجع دراسي سببه تنمر معلمة",
+    trigger:"طالبة متفوقة تراجعت درجاتها فجأة في مادة واحدة فقط، ولاحظ معلم آخر أنها تتجنب حصة تلك المادة عمداً.",
+    roles:["معلم","موجه طلابي","تعليمي","طلابي","ولي الأمر"],
+    steps:[
+      {actor:"المعلم", role:"معلم", action:"معلم مادة أخرى يلاحظ توتر الطالبة وتأخرها المتعمد عن حصة محددة، فيبلّغ الموجه الطلابي."},
+      {actor:"الموجه الطلابي", role:"موجه طلابي", action:"يجري جلسة مع الطالبة، فتكشف أن معلمة المادة تسخر منها أمام زميلاتها عند الخطأ."},
+      {actor:"الوكيل التعليمي", role:"تعليمي", action:"يراجع أداء المعلمة وأسلوبها الصفي عبر زيارة صفية غير معلنة لملاحظة تفاعلها مع الطالبات."},
+      {actor:"الوكيل الطلابي", role:"طلابي", action:"يوثّق حالة الطالبة ويتابع أثرها النفسي والسلوكي، ويتأكد من عدم تعرضها لمزيد من الإحراج."},
+      {actor:"ولي الأمر", role:"ولي الأمر", action:"يُستدعى ويُطلع على المستجدات، ويشارك بملاحظاته حول الأثر الذي رآه على ابنته في المنزل."},
+      {actor:"الوكيل التعليمي", role:"تعليمي", action:"يتخذ الإجراء النظامي تجاه المعلمة (توجيه أو تنبيه حسب السياسة) بالتنسيق مع الإدارة."},
+      {actor:"الموجه الطلابي", role:"موجه طلابي", action:"يواصل متابعة الطالبة نفسياً وأكاديمياً حتى تتحسن درجاتها وتعود ثقتها بنفسها."}
+    ],
+    resolution:"ظاهر القضية أكاديمي (تراجع درجات)، لكن جذرها سلوك مهني من معلمة تجاه طالبة. تداخلت خمس جهات: معلم كملاحظ أول، موجه كمقصٍّ نفسي، طلابي كموثّق وحامٍ، تعليمي كمسؤول عن الإجراء المهني، وولي أمر كشريك مطّلع." },
+  { id:"absence", label:"غياب متكرر بسبب أزمة أسرية",
+    trigger:"طالب في الصف الثالث متوسط بدأ يتغيّب يومي الاثنين والثلاثاء من كل أسبوع دون عذر رسمي، ودرجاته بدأت تتأثر.",
+    roles:["طلابي","الطالب","موجه طلابي","ولي الأمر","تعليمي"],
+    steps:[
+      {actor:"الوكيل الطلابي", role:"طلابي", action:"نظام رصد الغياب يُنبّه لنمط غياب متكرر بلا عذر، فيستدعي الطالب لمعرفة السبب."},
+      {actor:"الطالب", role:"الطالب", action:"يتحفّظ عن التحدث بصراحة ويكتفي بأعذار غير مقنعة."},
+      {actor:"الموجه الطلابي", role:"موجه طلابي", action:"يُحوَّل الطالب للإرشاد الطلابي، وتكشف الجلسة أن الأسرة تمر بخلاف بين الوالدين يجعله يفضّل البقاء في المنزل أيام معينة."},
+      {actor:"ولي الأمر", role:"ولي الأمر", action:"يُتواصل معه بحذر ومهنية دون الخوض في التفاصيل الأسرية، لتأكيد الملاحظة والاتفاق على خطة عودة تدريجية."},
+      {actor:"الوكيل التعليمي", role:"تعليمي", action:"يضع خطة تعويض للدروس الفائتة، ويُنسّق متابعة خاصة مع معلمي المواد المتأثرة."},
+      {actor:"الوكيل الطلابي", role:"طلابي", action:"يخفّف من تطبيق العقوبة الشكلية على الغياب نظراً للظرف الموثّق من الإرشاد، ويحوّل الملف لمتابعة دورية بدل اللائحة الصارمة."}
+    ],
+    resolution:"القضية بدأت كملف انضباطي (غياب) لكنها انكشفت كأزمة نفسية-أسرية، فتحوّلت من طلابي بحت إلى تكامل بين طلابي وموجه وولي أمر وتعليمي، مع مراعاة إنسانية في تطبيق اللائحة." },
+  { id:"teacher-complaint", label:"شكوى ولي أمر على أسلوب عقاب معلم",
+    trigger:"ولي أمر يتقدّم بشكوى مكتوبة أن المعلم عاقب ابنه بالوقوف طويلاً خارج الفصل أمام الطلاب.",
+    roles:["ولي الأمر","طلابي","تعليمي","معلم","موجه طلابي"],
+    steps:[
+      {actor:"ولي الأمر", role:"ولي الأمر", action:"يقدّم شكوى رسمية موثّقة بالتاريخ والوصف الكامل للموقف."},
+      {actor:"الوكيل الطلابي", role:"طلابي", action:"يستلم الشكوى بصفته المسؤول عن حقوق الطالب وكرامته، ويوثّقها فوراً."},
+      {actor:"الوكيل التعليمي", role:"تعليمي", action:"يستدعي المعلم للاستفسار عن الموقف من الناحية المهنية والتربوية، ويطّلع على سياسة الضبط الصفي المعتمدة."},
+      {actor:"المعلم", role:"معلم", action:"يوضّح أن الإجراء جاء كردّ فعل على سلوك متكرر من الطالب، دون تنسيق مسبق مع الوكيل الطلابي."},
+      {actor:"الوكيل التعليمي", role:"تعليمي", action:"بالتنسيق مع الوكيل الطلابي، يُتفق على تنبيه المعلم بضرورة إحالة الحالات السلوكية للطلابي بدل العقوبة الفردية المهينة، مع توثيق الموقف."},
+      {actor:"الموجه الطلابي", role:"موجه طلابي", action:"يتأكد من الأثر النفسي على الطالب، ولا توجد آثار تستدعي تدخلاً إضافياً."},
+      {actor:"ولي الأمر", role:"ولي الأمر", action:"يُبلَّغ بالإجراء المتخذ تجاه المعلم ونتيجة المتابعة مع ابنه."}
+    ],
+    resolution:"القضية جمعت بين اختصاصين متوازيين: الطلابي كحامٍ لحقوق الطالب، والتعليمي كمسؤول عن الأداء المهني للمعلم، والتقيا في قرار مشترك بدل أن يتصرف كل طرف منفرداً." },
+  { id:"leak", label:"تسرّب أسئلة اختبار عبر واتساب",
+    trigger:"يُكتشف أن أسئلة اختبار الرياضيات تسرّبت عبر مجموعة واتساب لأحد الفصول قبل موعد الاختبار بساعتين.",
+    roles:["معلم","تعليمي","طلابي","مدرسي","ولي الأمر"],
+    steps:[
+      {actor:"المعلم", role:"معلم", action:"معلم المادة يلاحظ تشابهاً غير طبيعي في نمط إجابات بعض الطلاب، ويبلّغ الوكيل التعليمي فوراً."},
+      {actor:"الوكيل التعليمي", role:"تعليمي", action:"يوقف الاختبار مؤقتاً للفصل المعني، ويُعدّ نسخة بديلة من الأسئلة بسرعة."},
+      {actor:"الوكيل الطلابي", role:"طلابي", action:"يحقق مع الطلاب لمعرفة من قام بتصوير الأسئلة ونشرها، بالتنسيق مع لجنة الاختبارات."},
+      {actor:"الوكيل المدرسي", role:"مدرسي", action:"يراجع كاميرات المراقبة داخل قاعة الاختبار وخارجها لتحديد آلية التسريب بدقة."},
+      {actor:"الوكيل الطلابي", role:"طلابي", action:"يطبّق اللائحة على الطالب أو الطلاب المتورطين في التصوير والنشر."},
+      {actor:"الوكيل التعليمي", role:"تعليمي", action:"يعيد جدولة الاختبار بالنسخة البديلة لضمان العدالة لباقي الطلاب."},
+      {actor:"ولي الأمر", role:"ولي الأمر", action:"يُبلَّغ أولياء أمور الطلاب المتورطين بالإجراء المتخذ رسمياً."}
+    ],
+    resolution:"القضية بدأت أكاديمياً (اكتشاف معلم) لكنها تصعّدت لتشمل أربع جهات: تعليمي كمسؤول عن سلامة الاختبار، طلابي كمسؤول عن التحقيق والانضباط، مدرسي كداعم تقني عبر الكاميرات، وولي أمر كطرف مُبلَّغ في الختام." }
+];
+
+let activeCase = 0;
+let visibleSteps = 0;
+
+const selector = document.getElementById('selector');
+flowCases.forEach((c, i) => {
+  const chip = document.createElement('button');
+  chip.className = 'case-chip' + (i === 0 ? ' active' : '');
+  chip.textContent = c.label;
+  chip.addEventListener('click', () => loadFlowCase(i));
+  selector.appendChild(chip);
+});
+
+function loadFlowCase(i){
+  activeCase = i;
+  visibleSteps = 0;
+  document.querySelectorAll('.case-chip').forEach((c, idx) => c.classList.toggle('active', idx === i));
+
+  const c = flowCases[i];
+  document.getElementById('triggerText').textContent = c.trigger;
+
+  const rolesWrap = document.getElementById('rolesInvolved');
+  rolesWrap.innerHTML = '';
+  c.roles.forEach(r => {
+    const tag = document.createElement('span');
+    tag.className = 'step-tag role-' + roleClass[r];
+    tag.textContent = r;
+    rolesWrap.appendChild(tag);
+  });
+
+  document.getElementById('timeline').innerHTML = '';
+  document.getElementById('resolution').classList.remove('show');
+  document.getElementById('nextStepBtn').disabled = false;
+  document.getElementById('nextStepBtn').textContent = 'ابدأ المسار ←';
+  document.getElementById('stepCounter').textContent = `٠ من ${toArabicNum(c.steps.length)} خطوة`;
+}
+
+document.getElementById('nextStepBtn').addEventListener('click', () => {
+  const c = flowCases[activeCase];
+  if (visibleSteps < c.steps.length) {
+    const s = c.steps[visibleSteps];
+    const timeline = document.getElementById('timeline');
+    const el = document.createElement('div');
+    el.className = 'step';
+    el.innerHTML = `
+      <div class="step-marker role-${roleClass[s.role]}-marker">${roleShort[s.role]}</div>
+      <div class="step-body">
+        <div class="step-actor-row">
+          <span class="step-actor">${s.actor}</span>
+          <span class="step-tag role-${roleClass[s.role]}">${s.role}</span>
+        </div>
+        <p class="step-action">${s.action}</p>
+      </div>
+    `;
+    timeline.appendChild(el);
+    visibleSteps++;
+
+    document.getElementById('stepCounter').textContent = `${toArabicNum(visibleSteps)} من ${toArabicNum(c.steps.length)} خطوة`;
+    document.getElementById('nextStepBtn').textContent = 'الخطوة التالية ←';
+
+    if (visibleSteps === c.steps.length) {
+      document.getElementById('resolutionText').textContent = c.resolution;
+      document.getElementById('resolution').classList.add('show');
+      document.getElementById('nextStepBtn').textContent = 'اكتمل المسار ✓';
+      document.getElementById('nextStepBtn').disabled = true;
+    }
+  }
+});
+
+loadFlowCase(0);
+</script>
+
+</body>
+</html>
